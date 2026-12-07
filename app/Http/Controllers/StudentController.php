@@ -181,9 +181,9 @@ class StudentController extends Controller
 
         // Définir les réductions (ex: -50% pour le 1er, -30% pour le 2ème, -20% pour le 3ème)
         $discounts = [
-            1 => 50,
-            2 => 30,
-            3 => 20
+            1 => 5,
+            2 => 3,
+            3 => 2
         ];
 
         return view('student.ranking', compact('student', 'classmates', 'myRank', 'podium', 'others', 'discounts'));
