@@ -9,6 +9,7 @@ use App\Http\Controllers\Admin\StudentController as AdminStudentController;
 use App\Http\Controllers\Admin\SubjectController;
 use App\Http\Controllers\Admin\SessionController;
 use App\Http\Controllers\Admin\CertificateController;
+use App\Http\Controllers\Admin\DashboardController;
 
 // Page d'accueil
 Route::get('/', function () {
@@ -36,10 +37,7 @@ Route::prefix('student')->middleware(['auth', 'role:student'])->group(function (
 // Routes Professeur
 Route::prefix('professor')->middleware(['auth', 'role:professor'])->group(function () {
     Route::get('/dashboard', [ProfessorController::class, 'dashboard'])->name('professor.dashboard');
-    
-    // NOUVELLE ROUTE ICI :
     Route::get('/classes/{class}/students', [ProfessorController::class, 'getStudentsByClass'])->name('professor.classes.students');
-    
     Route::post('/session', [ProfessorController::class, 'createSession'])->name('professor.session.create');
     Route::post('/session/{id}/start', [ProfessorController::class, 'startSession']);
     Route::post('/session/{id}/end', [ProfessorController::class, 'endSession']);
@@ -51,10 +49,10 @@ Route::prefix('professor')->middleware(['auth', 'role:professor'])->group(functi
 });
 
 // Routes Admin
-Route::prefix('admin')->middleware(['auth', 'role:admin'])->group(function () {
-    Route::get('/dashboard', function () {
-        return view('admin.dashboard');
-    })->name('admin.dashboard');
+Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin'])->group(function () {
+    
+    Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+    
     Route::resource('classes', ClassController::class);
     Route::resource('students', AdminStudentController::class);
     Route::resource('subjects', SubjectController::class);

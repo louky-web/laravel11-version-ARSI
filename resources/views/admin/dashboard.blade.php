@@ -7,7 +7,8 @@
 
 @section('content')
 <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
-    <div class="card-admin">
+    <!-- Carte 1 : Étudiants -->
+    <div class="card-admin bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
         <div class="flex items-center gap-4">
             <div class="w-12 h-12 bg-indigo-50 rounded-xl flex items-center justify-center text-indigo-600 text-xl">
                 <i class="fas fa-users"></i>
@@ -18,7 +19,9 @@
             </div>
         </div>
     </div>
-    <div class="card-admin">
+    
+    <!-- Carte 2 : Professeurs -->
+    <div class="card-admin bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
         <div class="flex items-center gap-4">
             <div class="w-12 h-12 bg-emerald-50 rounded-xl flex items-center justify-center text-emerald-600 text-xl">
                 <i class="fas fa-chalkboard-teacher"></i>
@@ -29,7 +32,9 @@
             </div>
         </div>
     </div>
-    <div class="card-admin">
+    
+    <!-- Carte 3 : Classes -->
+    <div class="card-admin bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
         <div class="flex items-center gap-4">
             <div class="w-12 h-12 bg-blue-50 rounded-xl flex items-center justify-center text-blue-600 text-xl">
                 <i class="fas fa-building"></i>
@@ -40,7 +45,9 @@
             </div>
         </div>
     </div>
-    <div class="card-admin">
+    
+    <!-- Carte 4 : Séances actives -->
+    <div class="card-admin bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
         <div class="flex items-center gap-4">
             <div class="w-12 h-12 bg-purple-50 rounded-xl flex items-center justify-center text-purple-600 text-xl">
                 <i class="fas fa-calendar-check"></i>
@@ -54,31 +61,35 @@
 </div>
 
 <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-    <div class="card-admin">
+    <!-- Statistiques globales -->
+    <div class="card-admin bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
         <h3 class="font-bold text-gray-900 mb-4">📈 Statistiques globales</h3>
         <div class="space-y-4">
             <div>
                 <div class="flex justify-between text-sm mb-1">
                     <span class="text-gray-600">Présence moyenne</span>
-                    <span class="font-bold text-indigo-600">87%</span>
+                    <span class="font-bold text-indigo-600">
+                        {{-- On calcule le vrai taux de présence global --}}
+                        @php
+                            $totalAtt = \App\Models\Attendance::count();
+                            $presentAtt = \App\Models\Attendance::where('status', 'present')->count();
+                            $moyenne = $totalAtt > 0 ? round(($presentAtt / $totalAtt) * 100) : 0;
+                        @endphp
+                        {{ $moyenne }}%
+                    </span>
                 </div>
                 <div class="w-full bg-gray-200 rounded-full h-2">
-                    <div class="bg-indigo-600 h-2 rounded-full" style="width: 87%;"></div>
+                    <div class="bg-indigo-600 h-2 rounded-full" style="width: {{ $moyenne }}%;"></div>
                 </div>
             </div>
-            <div>
-                <div class="flex justify-between text-sm mb-1">
-                    <span class="text-gray-600">Taux de réussite</span>
-                    <span class="font-bold text-emerald-600">92%</span>
-                </div>
-                <div class="w-full bg-gray-200 rounded-full h-2">
-                    <div class="bg-emerald-600 h-2 rounded-full" style="width: 92%;"></div>
-                </div>
-            </div>
+            
             <div>
                 <div class="flex justify-between text-sm mb-1">
                     <span class="text-gray-600">Certificats délivrés</span>
-                    <span class="font-bold text-purple-600">{{ \App\Models\StudentCertificate::count() }}</span>
+                    <span class="font-bold text-purple-600">
+                        {{-- ⚠️ CORRECTION ICI : On utilise DB::table car StudentCertificate n'existe pas --}}
+                        {{ \Illuminate\Support\Facades\DB::table('student_certificates')->count() }}
+                    </span>
                 </div>
                 <div class="w-full bg-gray-200 rounded-full h-2">
                     <div class="bg-purple-600 h-2 rounded-full" style="width: 65%;"></div>
@@ -86,7 +97,9 @@
             </div>
         </div>
     </div>
-    <div class="card-admin">
+    
+    <!-- Actions rapides -->
+    <div class="card-admin bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
         <h3 class="font-bold text-gray-900 mb-4">📋 Actions rapides</h3>
         <div class="grid grid-cols-2 gap-3">
             <a href="{{ route('admin.classes.index') }}" class="p-4 bg-indigo-50 rounded-xl text-center hover:bg-indigo-100 transition">

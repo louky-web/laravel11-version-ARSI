@@ -17,6 +17,7 @@ class AuthController extends Controller
 
     public function login(Request $request)
     {
+        // On vérifie que l'utilisateur a bien rempli le formulaire et choisi un rôle valide
         $request->validate([
             'email' => 'required|email',
             'password' => 'required',
@@ -25,18 +26,21 @@ class AuthController extends Controller
 
         $user = User::where('email', $request->email)->first();
 
+        // Vérification des identifiants
         if (!$user || !Hash::check($request->password, $user->password)) {
             return back()->withErrors([
                 'email' => 'Les identifiants sont incorrects.',
-            ]);
+            ])->onlyInput('email');
         }
 
+        // Vérification de la correspondance du rôle
         if ($user->role !== $request->role) {
             return back()->withErrors([
-                'role' => 'Rôle incorrect pour ce compte.'
-            ]);
+                'role' => 'Ce compte ne possède pas le rôle sélectionné.'
+            ])->onlyInput('email');
         }
 
+        // Connexion
         Auth::login($user);
         $request->session()->regenerate();
 
@@ -59,15 +63,10 @@ class AuthController extends Controller
             return redirect('/login');
         }
 
+        // Redirection selon le rôle
         if ($user->role === 'student') {
-            if (!\Route::has('student.dashboard')) {
-                return "ERREUR : la route 'student.dashboard' n'existe pas.";
-            }
             return redirect()->route('student.dashboard');
         } elseif ($user->role === 'professor') {
-            if (!\Route::has('professor.dashboard')) {
-                return "ERREUR : la route 'professor.dashboard' n'existe pas.";
-            }
             return redirect()->route('professor.dashboard');
         } elseif ($user->role === 'admin') {
             return redirect()->route('admin.dashboard');

@@ -2,78 +2,70 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\Models\Classe;
 use App\Http\Controllers\Controller;
+use App\Models\Classe;
 use Illuminate\Http\Request;
 
 class ClassController extends Controller
 {
-    public function __construct()
-    {
-        $this->middleware('auth');
-        $this->middleware('role:admin');
-    }
-
+    // 1. Afficher la liste des classes
     public function index()
     {
-        $classes = Classe::withCount('students')->get();
-        return view('admin.classes', compact('classes'));
+        $classes = Classe::orderBy('name')->get();
+        return view('admin.classes.index', compact('classes'));
     }
 
+    // 2. Afficher le formulaire de création
+    public function create()
+    {
+        return view('admin.classes.create');
+    }
+
+    // 3. Enregistrer une nouvelle classe
     public function store(Request $request)
     {
         $request->validate([
-            'name' => 'required|string|max:50|unique:classes',
-            'department' => 'required|string|max:100',
-            'level' => 'required|string|max:20',
-            'campus' => 'required|in:ons,mharza'
+            'name' => 'required|string|max:255',
+            'department' => 'required|string|max:255',
+            'level' => 'required|string|max:255',
+            'campus' => 'required|in:ons,mharza',
         ]);
 
-        $class = Classe::create($request->all());
+        Classe::create($request->all());
 
-        return response()->json([
-            'success' => true,
-            'message' => 'Classe créée avec succès',
-            'class' => $class
-        ]);
+        return redirect()->route('admin.classes.index')->with('success', 'Classe créée avec succès.');
     }
 
-    public function update(Request $request, $id)
+    // 4. Afficher le formulaire de modification
+    public function edit(Classe $class)
     {
-        $class = Classe::findOrFail($id);
-        
+        return view('admin.classes.edit', compact('class'));
+    }
+
+    // 5. Mettre à jour la classe
+    public function update(Request $request, Classe $class)
+    {
         $request->validate([
-            'name' => 'required|string|max:50|unique:classes,name,' . $id,
-            'department' => 'required|string|max:100',
-            'level' => 'required|string|max:20',
-            'campus' => 'required|in:ons,mharza'
+            'name' => 'required|string|max:255',
+            'department' => 'required|string|max:255',
+            'level' => 'required|string|max:255',
+            'campus' => 'required|in:ons,mharza',
         ]);
 
         $class->update($request->all());
 
-        return response()->json([
-            'success' => true,
-            'message' => 'Classe mise à jour',
-            'class' => $class
-        ]);
+        return redirect()->route('admin.classes.index')->with('success', 'Classe modifiée avec succès.');
     }
 
-    public function destroy($id)
+    // 6. Supprimer une classe
+    public function destroy(Classe $class)
     {
-        $class = Classe::findOrFail($id);
-        
+        // On vérifie s'il y a des étudiants dans cette classe avant de supprimer
         if ($class->students()->count() > 0) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Cette classe contient des étudiants. Supprimez-les d\'abord.'
-            ], 422);
+            return redirect()->route('admin.classes.index')->with('error', 'Impossible de supprimer cette classe car elle contient des étudiants.');
         }
 
         $class->delete();
-
-        return response()->json([
-            'success' => true,
-            'message' => 'Classe supprimée'
-        ]);
+        return redirect()->route('admin.classes.index')->with('success', 'Classe supprimée avec succès.');
     }
 }
