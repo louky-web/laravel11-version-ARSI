@@ -58,8 +58,7 @@ class Certificate extends Model
     }
 
     /**
-     * Retourne la liste des compétences sous forme de tableau
-     * (stockées en base sous forme de chaîne séparée par des virgules).
+     * Retourne la liste des compétences sous forme de tableau.
      */
     public function getSkillsListAttribute(): array
     {
@@ -68,5 +67,18 @@ class Certificate extends Model
         }
 
         return array_map('trim', explode(',', $this->skills));
+    }
+
+    /**
+     * ⚠️ NOUVEAU : Crée un attribut virtuel "badge" pour la vue
+     * qui regroupe la couleur, le niveau et l'icône.
+     */
+    public function getBadgeAttribute(): array
+    {
+        return [
+            'color' => $this->color ?? '#4F46E5', // Couleur par défaut (indigo)
+            'label' => $this->level ?? 'Certificat', // Niveau (ex: Débutant, Expert)
+            'icon'  => $this->icon ?? 'fa-certificate', // Icône FontAwesome
+        ];
     }
 }

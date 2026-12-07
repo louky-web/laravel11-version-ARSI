@@ -1,137 +1,114 @@
 @extends('layouts.professor')
 
-@section('title', 'Historique des séances - Professeur')
+@section('title', 'Historique des séances')
 @section('page_title', '📅 Historique des séances')
-@section('page_subtitle', 'Historique complet de vos séances programmées')
+@section('page_subtitle', 'Consultez et exportez l\'historique de vos séances')
 @section('active_sessions', 'active')
 
 @section('content')
+<div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
 
-<style>
-    .filter-bar {
-        background: white; border: 1px solid #F1F5F9; border-radius: 18px;
-        padding: 20px; margin-bottom: 24px;
-    }
-    .session-row-status {
-        font-size: 11px; font-weight: 700; padding: 4px 12px; border-radius: 999px;
-        text-transform: uppercase; letter-spacing: 0.03em;
-    }
-    .status-completed { background: #DCFCE7; color: #15803D; }
-    .status-active { background: #DBEAFE; color: #1D4ED8; }
-    .status-pending { background: #FEF3C7; color: #B45309; }
-    .status-cancelled { background: #FEE2E2; color: #B91C1C; }
-    .status-missed { background: #F1F5F9; color: #64748B; }
-    .status-overdue { background: #FFEDD5; color: #C2410C; }
-
-    .attend-bar-track { width: 100%; height: 6px; background: #F1F5F9; border-radius: 999px; overflow: hidden; }
-    .attend-bar-fill { height: 100%; background: linear-gradient(90deg, #10B981, #059669); border-radius: 999px; }
-</style>
-
-<!-- Filtres + export -->
-<div class="filter-bar">
-    <form method="GET" action="{{ route('professor.sessions') }}" class="flex flex-wrap items-end gap-4">
-        <div>
-            <label class="block text-xs font-semibold text-gray-500 mb-1.5">Du</label>
-            <input type="date" name="date_from" value="{{ request('date_from') }}" class="form-select-prof" style="width: auto;">
-        </div>
-        <div>
-            <label class="block text-xs font-semibold text-gray-500 mb-1.5">Au</label>
-            <input type="date" name="date_to" value="{{ request('date_to') }}" class="form-select-prof" style="width: auto;">
-        </div>
-        <div class="flex items-center gap-2">
-            <button type="submit" class="px-5 py-3 rounded-xl bg-emerald-600 text-white font-semibold text-sm hover:bg-emerald-700 transition">
-                <i class="fas fa-filter mr-1"></i> Filtrer
+    <!-- Barre de filtres et Export -->
+    <div class="flex flex-wrap justify-between items-end gap-4 mb-6">
+        <form action="{{ route('professor.sessions') }}" method="GET" class="flex flex-wrap items-end gap-3">
+            <div>
+                <label class="text-xs text-gray-500 font-semibold block mb-1">Date de début</label>
+                <input type="date" name="date_from" value="{{ request('date_from') }}" class="border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-emerald-500 outline-none">
+            </div>
+            <div>
+                <label class="text-xs text-gray-500 font-semibold block mb-1">Date de fin</label>
+                <input type="date" name="date_to" value="{{ request('date_to') }}" class="border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-emerald-500 outline-none">
+            </div>
+            <button type="submit" class="bg-emerald-600 hover:bg-emerald-700 text-white font-medium py-2 px-4 rounded-lg text-sm transition flex items-center gap-2">
+                <i class="fas fa-filter"></i> Filtrer
             </button>
-            @if(request('date_from') || request('date_to'))
-                <a href="{{ route('professor.sessions') }}" class="px-4 py-3 rounded-xl bg-gray-100 text-gray-600 font-semibold text-sm hover:bg-gray-200 transition">
-                    Réinitialiser
-                </a>
+            @if(request()->has('date_from') || request()->has('date_to'))
+                <a href="{{ route('professor.sessions') }}" class="text-gray-500 hover:text-red-500 text-sm underline ml-2">Réinitialiser</a>
             @endif
-        </div>
+        </form>
 
-        <div class="ml-auto">
-            <a href="{{ route('professor.sessions.export', request()->query()) }}"
-               class="inline-flex items-center gap-2 px-5 py-3 rounded-xl border-2 border-emerald-600 text-emerald-700 font-semibold text-sm hover:bg-emerald-50 transition">
-                <i class="fas fa-file-csv"></i> Exporter en CSV
-            </a>
-        </div>
-    </form>
-</div>
+        <a href="{{ route('professor.sessions.export', request()->all()) }}" class="bg-emerald-50 border border-emerald-200 text-emerald-700 hover:bg-emerald-100 font-medium py-2 px-4 rounded-lg text-sm transition flex items-center gap-2">
+            <i class="fas fa-file-csv"></i> Exporter en CSV
+        </a>
+    </div>
 
-<!-- Liste des séances -->
-<div class="card-prof p-0 overflow-hidden">
-    @if($sessions->isEmpty())
-        <div class="text-center py-16 text-gray-400">
-            <i class="fas fa-calendar-times text-4xl mb-3"></i>
-            <p>Aucune séance trouvée @if(request('date_from') || request('date_to')) pour cette période @endif.</p>
-        </div>
-    @else
-        <table class="table-attendance">
-            <thead>
+    <!-- Tableau de l'historique -->
+    <div class="overflow-x-auto rounded-xl border border-gray-200">
+        <table class="w-full text-sm text-left">
+            <thead class="text-xs text-gray-500 uppercase bg-gray-50 border-b border-gray-200">
                 <tr>
-                    <th>Date</th>
-                    <th>Matière</th>
-                    <th>Classe</th>
-                    <th>Campus / Salle</th>
-                    <th>Début</th>
-                    <th>Fin</th>
-                    <th>Présence</th>
-                    <th>Statut</th>
+                    <th class="px-4 py-3 font-semibold">Date</th>
+                    <th class="px-4 py-3 font-semibold">Matière</th>
+                    <th class="px-4 py-3 font-semibold">Classe</th>
+                    <th class="px-4 py-3 font-semibold">Campus / Salle</th>
+                    <th class="px-4 py-3 font-semibold">Début</th>
+                    <th class="px-4 py-3 font-semibold">Fin</th>
+                    <th class="px-4 py-3 font-semibold">Présence</th>
+                    <th class="px-4 py-3 font-semibold text-center">Statut</th>
                 </tr>
             </thead>
             <tbody>
-                @foreach($sessions as $session)
-                    @php
-                        $total = $session->total_attendances;
-                        $present = $session->present_count;
-                        $rate = $total > 0 ? round(($present / $total) * 100) : 0;
-                    @endphp
-                    <tr>
-                        <td>
-                            <p class="font-semibold text-gray-900">{{ optional($session->date)->format('d/m/Y') }}</p>
-                            <p class="text-xs text-gray-400 capitalize">{{ optional($session->date)->locale('fr')->isoFormat('dddd') }}</p>
-                        </td>
-                        <td>
-                            <p class="font-semibold text-gray-900">{{ $session->subject->name ?? 'N/A' }}</p>
-                        </td>
-                        <td>{{ $session->classe->name ?? 'N/A' }}</td>
-                        <td>
-                            <span class="text-gray-700">{{ $session->campus === 'ons' ? 'ONS' : ($session->campus === 'mharza' ? 'Mharza' : $session->campus) }}</span>
-                            <span class="text-gray-400 text-xs block">Salle {{ $session->room }}</span>
-                        </td>
-                        <td>{{ optional($session->start_time)->format('H:i') }}</td>
-                        <td>{{ optional($session->end_time)->format('H:i') }}</td>
-                        <td style="min-width: 140px;">
-                            <div class="flex items-center justify-between text-xs mb-1">
-                                <span class="font-semibold text-gray-700">{{ $present }}/{{ $total }}</span>
-                                <span class="text-gray-400">{{ $rate }}%</span>
+                @forelse($sessions as $session)
+                <tr class="bg-white border-b hover:bg-gray-50 transition">
+                    <td class="px-4 py-3">
+                        <div class="font-bold text-gray-900">{{ $session->date ? \Carbon\Carbon::parse($session->date)->format('d/m/Y') : '-' }}</div>
+                        <div class="text-xs text-gray-400">{{ $session->date ? \Carbon\Carbon::parse($session->date)->translatedFormat('l') : '' }}</div>
+                    </td>
+                    <td class="px-4 py-3 font-medium text-gray-800">
+                        {{ $session->subject->name ?? 'N/A' }}
+                    </td>
+                    <td class="px-4 py-3 text-gray-600">
+                        {{ $session->classe->name ?? 'N/A' }}
+                    </td>
+                    <td class="px-4 py-3">
+                        <div class="text-gray-800 font-medium">{{ $session->campus === 'ons' ? 'ONS' : 'Mharza' }}</div>
+                        <div class="text-xs text-gray-400">Salle {{ $session->room }}</div>
+                    </td>
+                    <td class="px-4 py-3 font-medium text-gray-700">
+                        {{ $session->start_time ? \Carbon\Carbon::parse($session->start_time)->format('H:i') : '-' }}
+                    </td>
+                    <td class="px-4 py-3 font-medium text-gray-700">
+                        {{ $session->end_time ? \Carbon\Carbon::parse($session->end_time)->format('H:i') : '-' }}
+                    </td>
+                    <td class="px-4 py-3">
+                        @php
+                            $total = $session->total_attendances ?? 0;
+                            $present = $session->present_count ?? 0;
+                            $rate = $total > 0 ? round(($present / $total) * 100) : 0;
+                        @endphp
+                        <div class="flex items-center gap-2">
+                            <span class="text-xs font-semibold text-gray-600">{{ $present }}/{{ $total }}</span>
+                            <div class="w-16 bg-gray-200 rounded-full h-1.5">
+                                <div class="bg-emerald-500 h-1.5 rounded-full" style="width: {{ $rate }}%"></div>
                             </div>
-                            <div class="attend-bar-track">
-                                <div class="attend-bar-fill" style="width: {{ $rate }}%;"></div>
-                            </div>
-                        </td>
-                        <td>
-                            <span class="session-row-status status-{{ $session->effective_status }}">
-                                @switch($session->effective_status)
-                                    @case('completed') Terminée @break
-                                    @case('active') En cours @break
-                                    @case('pending') Planifiée @break
-                                    @case('cancelled') Annulée @break
-                                    @case('missed') Manquée @break
-                                    @case('overdue') À clôturer @break
-                                    @default {{ $session->effective_status }}
-                                @endswitch
-                            </span>
-                        </td>
-                    </tr>
-                @endforeach
+                            <span class="text-xs text-gray-400">{{ $rate }}%</span>
+                        </div>
+                    </td>
+                    <td class="px-4 py-3 text-center">
+                        @if($session->status === 'completed')
+                            <span class="bg-green-100 text-green-700 px-3 py-1 rounded-full text-xs font-bold">TERMINÉE</span>
+                        @elseif($session->status === 'active')
+                            <span class="bg-blue-100 text-blue-700 px-3 py-1 rounded-full text-xs font-bold animate-pulse">EN COURS</span>
+                        @else
+                            <span class="bg-yellow-100 text-yellow-700 px-3 py-1 rounded-full text-xs font-bold">PLANIFIÉE</span>
+                        @endif
+                    </td>
+                </tr>
+                @empty
+                <tr>
+                    <td colspan="8" class="px-4 py-10 text-center text-gray-500">
+                        <i class="fas fa-folder-open text-4xl text-gray-300 mb-3 block"></i>
+                        Aucune séance trouvée.
+                    </td>
+                </tr>
+                @endforelse
             </tbody>
         </table>
+    </div>
 
-        <div class="px-6 py-4 border-t border-gray-100">
-            {{ $sessions->links() }}
-        </div>
-    @endif
+    <!-- Pagination -->
+    <div class="mt-4">
+        {{ $sessions->links() }}
+    </div>
 </div>
-
 @endsection

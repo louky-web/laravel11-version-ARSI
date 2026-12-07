@@ -39,8 +39,6 @@
     }
     .col-present { border-color: #DCFCE7; }
     .col-present .attend-col-title { color: #15803D; border-color: #22C55E; }
-    .col-late { border-color: #FEF3C7; }
-    .col-late .attend-col-title { color: #B45309; border-color: #F59E0B; }
     .col-absent { border-color: #FEE2E2; }
     .col-absent .attend-col-title { color: #B91C1C; border-color: #EF4444; }
 
@@ -56,7 +54,6 @@
         font-size: 11px; font-weight: 800; color: white; flex-shrink: 0;
     }
     .avatar-present { background: linear-gradient(135deg, #34D399, #059669); }
-    .avatar-late { background: linear-gradient(135deg, #FBBF24, #D97706); }
     .avatar-absent { background: linear-gradient(135deg, #F87171, #DC2626); }
 
     .empty-col { text-align: center; padding: 24px 10px; color: #94A3B8; font-size: 13px; }
@@ -100,6 +97,7 @@
         $presentCount = $session->present_list->count();
         $lateCount = $session->late_list->count();
         $absentCount = $session->absent_list->count();
+        // Le taux de présence compte les présents + les retards (optionnel, tu peux l'enlever si tu veux)
         $rate = $session->total_students > 0 ? round((($presentCount + $lateCount) / $session->total_students) * 100) : 0;
     @endphp
     <div class="session-card">
@@ -121,7 +119,8 @@
             </div>
         </div>
 
-        <div class="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-gray-100">
+        <!-- Grille passée à 2 colonnes -->
+        <div class="grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-gray-100">
             <!-- Présents -->
             <div class="attend-col col-present">
                 <div class="attend-col-title">
@@ -138,25 +137,6 @@
                     </div>
                 @empty
                     <div class="empty-col">Aucun étudiant présent</div>
-                @endforelse
-            </div>
-
-            <!-- En retard -->
-            <div class="attend-col col-late">
-                <div class="attend-col-title">
-                    <span><i class="fas fa-clock mr-1"></i> En retard</span>
-                    <span>{{ $lateCount }}</span>
-                </div>
-                @forelse($session->late_list as $student)
-                    <div class="student-chip">
-                        <div class="student-avatar-sm avatar-late">{{ strtoupper(substr($student->name, 0, 1) ?: 'E') }}</div>
-                        <div class="flex-1 min-w-0">
-                            <p class="text-sm font-semibold text-gray-800 truncate">{{ $student->name ?: 'Étudiant' }}</p>
-                            <p class="text-[11px] text-gray-400">{{ $student->matricule }}</p>
-                        </div>
-                    </div>
-                @empty
-                    <div class="empty-col">Aucun retard</div>
                 @endforelse
             </div>
 

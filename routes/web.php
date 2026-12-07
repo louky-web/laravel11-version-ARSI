@@ -20,7 +20,7 @@ Route::get('/login', [AuthController::class, 'showLoginForm'])->name('login');
 Route::post('/login', [AuthController::class, 'login']);
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
-// Dashboard
+// Dashboard global
 Route::get('/dashboard', [AuthController::class, 'dashboard'])->middleware('auth');
 
 // Routes Étudiant
@@ -36,6 +36,10 @@ Route::prefix('student')->middleware(['auth', 'role:student'])->group(function (
 // Routes Professeur
 Route::prefix('professor')->middleware(['auth', 'role:professor'])->group(function () {
     Route::get('/dashboard', [ProfessorController::class, 'dashboard'])->name('professor.dashboard');
+    
+    // NOUVELLE ROUTE ICI :
+    Route::get('/classes/{class}/students', [ProfessorController::class, 'getStudentsByClass'])->name('professor.classes.students');
+    
     Route::post('/session', [ProfessorController::class, 'createSession'])->name('professor.session.create');
     Route::post('/session/{id}/start', [ProfessorController::class, 'startSession']);
     Route::post('/session/{id}/end', [ProfessorController::class, 'endSession']);
@@ -48,24 +52,13 @@ Route::prefix('professor')->middleware(['auth', 'role:professor'])->group(functi
 
 // Routes Admin
 Route::prefix('admin')->middleware(['auth', 'role:admin'])->group(function () {
-    // Dashboard
     Route::get('/dashboard', function () {
         return view('admin.dashboard');
     })->name('admin.dashboard');
-    Route::get('/integrity', [\App\Http\Controllers\Admin\IntegrityController::class, 'index'])->name('admin.integrity');
-    // Classes
     Route::resource('classes', ClassController::class);
-    
-    // Étudiants
     Route::resource('students', AdminStudentController::class);
-    
-    // Matières
     Route::resource('subjects', SubjectController::class);
-    
-    // Séances
     Route::resource('sessions', SessionController::class);
-    
-    // Certificats
     Route::resource('certificates', CertificateController::class);
 });
 

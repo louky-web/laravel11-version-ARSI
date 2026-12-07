@@ -7,6 +7,24 @@
 
 @section('content')
 
+@php
+    // 1. On sécurise les variables pour éviter les erreurs
+    $badge = $certificate->badge ?? [
+        'color' => '#4F46E5',
+        'bg' => '#EEF2FF',
+        'label' => 'Certificat',
+        'icon' => 'fa-certificate'
+    ];
+    // Ajout de la couleur de fond si elle n'est pas définie dans l'accesseur
+    $badge['bg'] = $badge['bg'] ?? '#EEF2FF'; 
+    
+    $unlocked = $isUnlocked ?? false;
+    $progress = $unlocked ? 100 : min(100, (($student->score ?? 0) / max(1, $certificate->min_score)) * 100);
+    $canClaim = !$unlocked && $progress >= 100;
+    $pointsRemaining = max(0, $certificate->min_score - ($student->score ?? 0));
+    $holdersCount = $holdersCount ?? 0; // On le reçoit du contrôleur
+@endphp
+
 <style>
     .detail-hero {
         border-radius: 24px; padding: 40px; position: relative; overflow: hidden; color: white;
@@ -21,12 +39,6 @@
         border: 1px solid rgba(255,255,255,0.25); display: flex; align-items: center; justify-content: center; font-size: 36px; flex-shrink: 0;
     }
     .info-card { background: white; border-radius: 18px; border: 1px solid #F1F5F9; padding: 22px; }
-    .step-item { display: flex; gap: 14px; padding: 14px 0; border-bottom: 1px solid #F1F5F9; }
-    .step-item:last-child { border-bottom: none; }
-    .step-num {
-        width: 30px; height: 30px; border-radius: 10px; background: #EEF2FF; color: #4F46E5; font-weight: 700; font-size: 13px;
-        display: flex; align-items: center; justify-content: center; flex-shrink: 0;
-    }
     .nav-cert-link {
         display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-radius: 14px; border: 1px solid #F1F5F9;
         transition: all 0.2s ease; flex: 1;
@@ -57,11 +69,6 @@
                 <span class="text-xs font-bold uppercase tracking-wide px-3 py-1 rounded-full" style="background: rgba(255,255,255,0.2);">
                     {{ $certificate->isExternal() ? ($certificate->category ?? 'Certification') : 'Palier ' . $badge['label'] }}
                 </span>
-                @if($certificate->level)
-                    <span class="text-xs font-bold uppercase tracking-wide px-3 py-1 rounded-full" style="background: rgba(255,255,255,0.2);">
-                        Niveau {{ $certificate->level }}
-                    </span>
-                @endif
                 @if($unlocked)
                     <span class="text-xs font-bold uppercase tracking-wide px-3 py-1 rounded-full bg-green-400/90 text-green-950">
                         <i class="fas fa-check"></i> Obtenu
@@ -91,8 +98,6 @@
 <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
 
     <div class="lg:col-span-2 space-y-6">
-
-        <!-- PROGRESSION + RÉCLAMATION (commune à TOUS les certificats) -->
         <div class="info-card">
             <h4 class="font-bold text-gray-900 mb-4 flex items-center gap-2">
                 <i class="fas fa-chart-line" style="color: {{ $badge['color'] }};"></i>
@@ -106,10 +111,7 @@
                     </div>
                     <div>
                         <p class="font-bold text-green-800">Vous possédez ce certificat</p>
-                        <p class="text-sm text-green-700">
-                            @if($unlockedAt) Réclamé le {{ \Carbon\Carbon::parse($unlockedAt)->format('d/m/Y') }} • {{ $certificate->min_score }} points dépensés
-                            @else Réclamé avec succès. @endif
-                        </p>
+                        <p class="text-sm text-green-700">Réclamé avec succès.</p>
                     </div>
                 </div>
 
@@ -138,7 +140,7 @@
                     </p>
                 </div>
 
-                <!-- Modale de confirmation stylée (remplace le confirm() natif du navigateur) -->
+                <!-- Modale -->
                 <div id="claimModalOverlay" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[9998] hidden items-center justify-center p-4">
                     <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl" style="animation: claim-modal-in 0.25s cubic-bezier(0.16,1,0.3,1);">
                         <div class="w-14 h-14 rounded-2xl flex items-center justify-center text-2xl mx-auto mb-4" style="background: {{ $badge['bg'] }}; color: {{ $badge['color'] }};">
@@ -183,8 +185,8 @@
                     <span class="text-gray-500">{{ $student->score ?? 0 }} / {{ $certificate->min_score }} pts</span>
                     <span class="font-bold" style="color: {{ $badge['color'] }};">{{ round($progress) }}%</span>
                 </div>
-                <div class="progress-bar-cert" style="height: 10px;">
-                    <div class="fill" style="width: {{ $progress }}%; background: {{ $badge['color'] }};"></div>
+                <div class="progress-bar-cert" style="height: 10px; background: #F1F5F9; border-radius: 999px; overflow: hidden;">
+                    <div class="fill" style="width: {{ $progress }}%; background: {{ $badge['color'] }}; height: 100%;"></div>
                 </div>
                 <p class="text-sm text-gray-500 mt-3">
                     Il vous manque <span class="font-bold text-gray-800">{{ $pointsRemaining }} points</span> pour pouvoir réclamer ce certificat.
@@ -192,7 +194,6 @@
             @endif
         </div>
 
-        <!-- À QUOI SERT CE CERTIFICAT (commun à tous les certificats) -->
         <div class="info-card">
             <h4 class="font-bold text-gray-900 mb-3 flex items-center gap-2">
                 <i class="fas fa-bullseye" style="color: {{ $badge['color'] }};"></i> À quoi sert ce certificat ?
@@ -202,7 +203,6 @@
             </p>
         </div>
 
-        <!-- AVANTAGES CARRIÈRE (commun à tous les certificats) -->
         <div class="info-card" style="background: linear-gradient(135deg, {{ $badge['bg'] }} 0%, white 60%);">
             <h4 class="font-bold text-gray-900 mb-3 flex items-center gap-2">
                 <i class="fas fa-briefcase" style="color: {{ $badge['color'] }};"></i> Avantages pour votre carrière
@@ -213,14 +213,6 @@
         </div>
 
         @if($certificate->isExternal())
-            <!-- CONTENU RICHE (certifications externes) -->
-            <div class="info-card">
-                <h4 class="font-bold text-gray-900 mb-3 flex items-center gap-2">
-                    <i class="fas fa-graduation-cap" style="color: {{ $badge['color'] }};"></i> À propos de cette certification
-                </h4>
-                <p class="text-sm text-gray-600 leading-relaxed">{{ $certificate->description }}</p>
-            </div>
-
             @if($certificate->skills_list)
                 <div class="info-card">
                     <h4 class="font-bold text-gray-900 mb-4 flex items-center gap-2">
@@ -241,8 +233,8 @@
             </a>
         @endif
 
-        @if($previousCertificate || $nextCertificateInList)
-        <div class="flex flex-col sm:flex-row gap-4">
+        @if(isset($previousCertificate) || isset($nextCertificateInList))
+        <div class="flex flex-col sm:flex-row gap-4 mt-6">
             @if($previousCertificate)
                 <a href="{{ route('student.certificates.show', $previousCertificate->id) }}" class="nav-cert-link">
                     <i class="fas fa-chevron-left text-gray-400"></i>
@@ -284,12 +276,6 @@
             <div class="flex items-center justify-between py-2 border-b border-gray-50">
                 <span class="text-sm text-gray-500">Niveau</span>
                 <span class="font-bold text-gray-900 text-sm">{{ $certificate->level }}</span>
-            </div>
-            @endif
-            @if($certificate->duration)
-            <div class="flex items-center justify-between py-2 border-b border-gray-50">
-                <span class="text-sm text-gray-500">Préparation</span>
-                <span class="font-bold text-gray-900 text-sm">{{ $certificate->duration }}</span>
             </div>
             @endif
             <div class="flex items-center justify-between py-2">
