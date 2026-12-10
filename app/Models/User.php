@@ -5,12 +5,11 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
-use Spatie\Permission\Traits\HasRoles; // <--- 1. IMPORT DU TRAIT SPATIE
+use Spatie\Permission\Traits\HasRoles; // <--- IMPORT DU TRAIT SPATIE
 
 class User extends Authenticatable
 {
-    // 2. AJOUT DU TRAIT HasRoles ICI
-    use HasFactory, Notifiable, HasRoles;
+    use HasFactory, Notifiable, HasRoles; // <--- UTILISATION DU TRAIT
 
     protected $fillable = [
         'name',
@@ -31,6 +30,7 @@ class User extends Authenticatable
         ];
     }
 
+    // Relations
     public function student()
     {
         return $this->hasOne(Student::class);
@@ -41,6 +41,7 @@ class User extends Authenticatable
         return $this->hasOne(Professor::class);
     }
 
+    // Méthodes utilitaires existantes (basées sur l'ancienne colonne 'role')
     public function isStudent()
     {
         return $this->role === 'student';
