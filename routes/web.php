@@ -10,6 +10,7 @@ use App\Http\Controllers\Admin\SubjectController;
 use App\Http\Controllers\Admin\SessionController;
 use App\Http\Controllers\Admin\CertificateController;
 use App\Http\Controllers\Admin\DashboardController;
+use App\Http\Controllers\Admin\RoleController;
 
 // Page d'accueil
 Route::get('/', function () {
@@ -58,6 +59,9 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin'])->grou
     Route::resource('subjects', SubjectController::class);
     Route::resource('sessions', SessionController::class);
     Route::resource('certificates', CertificateController::class);
+    
+    // ⚠️ MODIFICATION ICI : On limite aux méthodes index et update
+    Route::resource('roles', RoleController::class)->only(['index', 'update']);
 });
 
 // WebSocket (Laravel Echo)

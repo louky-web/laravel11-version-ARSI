@@ -12,9 +12,12 @@ use App\Models\Student;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Foundation\Auth\Access\AuthorizesRequests; // <--- IMPORT POUR LES POLICIES
 
 class ProfessorController extends Controller
 {
+    use AuthorizesRequests; // <--- ACTIVATION DU TRAIT
+
     public function dashboard()
     {
         $user = Auth::user();
@@ -104,9 +107,12 @@ class ProfessorController extends Controller
     public function startSession(Request $request, $id)
     {
         $session = Session::findOrFail($id);
+        
+        // ⚠️ MAGIE DE LA POLICY : Vérifie si l'utilisateur a le droit de modifier cette séance
+        $this->authorize('update', $session);
+
         $professor = Auth::user()->professor;
         
-        if ($session->professor_id !== $professor->id) return response()->json(['error' => 'Non autorisé'], 403);
         if ($session->status !== 'pending') return response()->json(['error' => 'Statut invalide'], 422);
 
         $alreadyActive = Session::where('professor_id', $professor->id)->where('status', 'active')->where('id', '!=', $session->id)->first();
@@ -126,7 +132,7 @@ class ProfessorController extends Controller
                 foreach ($students as $student) {
                     $status = $statusMap[$student->id] ?? 'absent';
                     
-                    // NOUVELLE RÈGLE : Présent = +5, Absent = -2
+                    // RÈGLE : Présent = +5, Absent = -2
                     $points = $status === 'present' ? 5 : -2;
 
                     Attendance::create([
@@ -151,21 +157,19 @@ class ProfessorController extends Controller
 
     public function updateAttendance(Request $request, $sessionId)
     {
-        // On accepte uniquement present ou absent
         $request->validate([
             'student_id' => 'required|exists:students,id',
             'status' => 'required|in:present,absent'
         ]);
 
         $session = Session::findOrFail($sessionId);
-        $professor = Auth::user()->professor;
         
-        if ($session->professor_id !== $professor->id) return response()->json(['error' => 'Non autorisé'], 403);
+        // ⚠️ MAGIE DE LA POLICY
+        $this->authorize('update', $session);
 
         $attendance = Attendance::where('session_id', $sessionId)->where('student_id', $request->student_id)->first();
         if (!$attendance) return response()->json(['error' => 'Présence non trouvée'], 404);
 
-        // NOUVELLE RÈGLE : Présent = +5, Absent = -2
         $pointsMap = ['present' => 5, 'absent' => -2];
         $newPoints = $pointsMap[$request->status] ?? 0;
 
@@ -203,7 +207,7 @@ class ProfessorController extends Controller
             ->with(['subject', 'classe'])
             ->withCount([
                 'attendances as total_attendances',
-                'attendances as present_count' => function ($q) { $q->where('status', 'present'); } // Uniquement présent maintenant
+                'attendances as present_count' => function ($q) { $q->where('status', 'present'); }
             ]);
 
         if ($request->filled('date_from')) $query->whereDate('date', '>=', $request->date_from);
@@ -268,7 +272,7 @@ class ProfessorController extends Controller
             foreach ($session->attendances as $attendance) {
                 if (!$attendance->student) continue;
                 $entry = (object) ['id' => $attendance->student->id, 'name' => trim(($attendance->student->first_name ?? '') . ' ' . ($attendance->student->last_name ?? '')), 'matricule' => $attendance->student->matricule, 'arrival_time' => $attendance->arrival_time];
-                $status = $attendance->status === 'present' ? 'present' : 'absent'; // Tout ce qui n'est pas présent est absent
+                $status = $attendance->status === 'present' ? 'present' : 'absent'; 
                 $grouped[$status]->push($entry);
             }
             $session->present_list = $grouped['present']->sortBy('name')->values();

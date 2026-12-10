@@ -112,50 +112,79 @@
 </head>
 <body>
     <!-- Sidebar Admin -->
-    <aside class="sidebar-admin">
-        <div class="flex items-center gap-3 mb-8 px-2">
-            <div class="w-10 h-10 bg-indigo-600 rounded-xl flex items-center justify-center shadow-lg shadow-indigo-500/30">
-                <i class="fas fa-robot text-white text-lg"></i>
+    <aside class="sidebar-admin flex flex-col justify-between">
+        <div>
+            <div class="flex items-center gap-3 mb-8 px-2">
+                <div class="w-10 h-10 bg-indigo-600 rounded-xl flex items-center justify-center shadow-lg shadow-indigo-500/30">
+                    <i class="fas fa-robot text-white text-lg"></i>
+                </div>
+                <span class="text-white font-extrabold text-lg logo-text">IIT Admin</span>
             </div>
-            <span class="text-white font-extrabold text-lg logo-text">IIT Admin</span>
+            
+            <nav class="space-y-1">
+                <a href="{{ route('admin.dashboard') }}" class="nav-item @yield('active_dashboard', '')">
+                    <i class="fas fa-th-large"></i>
+                    <span>Dashboard</span>
+                </a>
+
+                {{-- ⚠️ DIRECTIVES DE SÉCURITÉ SPATIE --}}
+                
+                @can('manage classes')
+                <a href="{{ route('admin.classes.index') }}" class="nav-item @yield('active_classes', '')">
+                    <i class="fas fa-building"></i>
+                    <span>Classes</span>
+                </a>
+                @endcan
+
+                @can('manage users')
+                <a href="{{ route('admin.students.index') }}" class="nav-item @yield('active_students', '')">
+                    <i class="fas fa-user-graduate"></i>
+                    <span>Étudiants</span>
+                </a>
+                @endcan
+
+                @can('manage classes')
+                <a href="{{ route('admin.subjects.index') }}" class="nav-item @yield('active_subjects', '')">
+                    <i class="fas fa-book"></i>
+                    <span>Matières</span>
+                </a>
+                @endcan
+
+                @can('manage sessions')
+                <a href="{{ route('admin.sessions.index') }}" class="nav-item @yield('active_sessions', '')">
+                    <i class="fas fa-calendar-alt"></i>
+                    <span>Séances</span>
+                </a>
+                @endcan
+
+                @can('manage certificates')
+                <a href="{{ route('admin.certificates.index') }}" class="nav-item @yield('active_certificates', '')">
+                    <i class="fas fa-certificate"></i>
+                    <span>Certificats</span>
+                </a>
+                @endcan
+
+                {{-- ⚠️ NOUVEAU LIEN : Rôles et Permissions (Réservé à l'Admin) --}}
+                @role('admin')
+                <a href="{{ route('admin.roles.index') }}" class="nav-item @yield('active_roles', '')">
+                    <i class="fas fa-shield-alt"></i>
+                    <span>Rôles & Permissions</span>
+                </a>
+                @endrole
+
+                <div class="border-t border-white/10 my-4"></div>
+                
+                <form method="POST" action="{{ route('logout') }}">
+                    @csrf
+                    <button type="submit" class="nav-item w-full text-red-400 hover:bg-red-500/10">
+                        <i class="fas fa-sign-out-alt"></i>
+                        <span>Déconnexion</span>
+                    </button>
+                </form>
+            </nav>
         </div>
         
-        <nav class="space-y-1">
-            <a href="{{ route('admin.dashboard') }}" class="nav-item @yield('active_dashboard', '')">
-                <i class="fas fa-th-large"></i>
-                <span>Dashboard</span>
-            </a>
-            <a href="{{ route('admin.classes.index') }}" class="nav-item @yield('active_classes', '')">
-                <i class="fas fa-building"></i>
-                <span>Classes</span>
-            </a>
-            <a href="{{ route('admin.students.index') }}" class="nav-item @yield('active_students', '')">
-                <i class="fas fa-user-graduate"></i>
-                <span>Étudiants</span>
-            </a>
-            <a href="{{ route('admin.subjects.index') }}" class="nav-item @yield('active_subjects', '')">
-                <i class="fas fa-book"></i>
-                <span>Matières</span>
-            </a>
-            <a href="{{ route('admin.sessions.index') }}" class="nav-item @yield('active_sessions', '')">
-                <i class="fas fa-calendar-alt"></i>
-                <span>Séances</span>
-            </a>
-            <a href="{{ route('admin.certificates.index') }}" class="nav-item @yield('active_certificates', '')">
-                <i class="fas fa-certificate"></i>
-                <span>Certificats</span>
-            </a>
-            <div class="border-t border-white/10 my-4"></div>
-            <form method="POST" action="{{ route('logout') }}">
-                @csrf
-                <button type="submit" class="nav-item w-full text-red-400 hover:bg-red-500/10">
-                    <i class="fas fa-sign-out-alt"></i>
-                    <span>Déconnexion</span>
-                </button>
-            </form>
-        </nav>
-        
-        <div class="absolute bottom-6 left-4 right-4">
+        <div>
             <div class="bg-white/5 rounded-2xl p-4 text-center">
                 <p class="text-white text-sm font-semibold">👤 {{ Auth::user()->name ?? 'Admin' }}</p>
                 <p class="text-gray-400 text-xs">Administrateur</p>
@@ -189,4 +218,4 @@
     <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
     @yield('scripts')
 </body>
-</html> 
+</html>

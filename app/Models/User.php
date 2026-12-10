@@ -5,10 +5,12 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Spatie\Permission\Traits\HasRoles; // <--- 1. IMPORT DU TRAIT SPATIE
 
 class User extends Authenticatable
 {
-    use HasFactory, Notifiable;
+    // 2. AJOUT DU TRAIT HasRoles ICI
+    use HasFactory, Notifiable, HasRoles;
 
     protected $fillable = [
         'name',
