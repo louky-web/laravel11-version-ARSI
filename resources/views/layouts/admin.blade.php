@@ -6,6 +6,13 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title', 'Administration - IIT Attendance')</title>
     
+    <!-- ⚠️ FAVICONS AJOUTÉS ICI -->
+    <link rel="apple-touch-icon" sizes="180x180" href="{{ asset('apple-touch-icon.png') }}">
+    <link rel="icon" type="image/png" sizes="32x32" href="{{ asset('favicon-32x32.png') }}">
+    <link rel="icon" type="image/png" sizes="16x16" href="{{ asset('favicon-16x16.png') }}">
+    <link rel="icon" type="image/x-icon" href="{{ asset('favicon.ico') }}">
+    <link rel="manifest" href="{{ asset('site.webmanifest') }}">
+    
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
@@ -65,43 +72,6 @@
             box-shadow: 0 8px 32px rgba(0,0,0,0.06);
         }
         
-        .btn-admin {
-            padding: 8px 20px;
-            border-radius: 12px;
-            font-weight: 600;
-            transition: all 0.3s ease;
-            cursor: pointer;
-            border: none;
-        }
-        
-        .btn-admin-primary {
-            background: #4F46E5;
-            color: white;
-        }
-        
-        .btn-admin-primary:hover {
-            background: #4338CA;
-            transform: translateY(-1px);
-        }
-        
-        .btn-admin-danger {
-            background: #EF4444;
-            color: white;
-        }
-        
-        .btn-admin-danger:hover {
-            background: #DC2626;
-        }
-        
-        .btn-admin-success {
-            background: #22C55E;
-            color: white;
-        }
-        
-        .btn-admin-success:hover {
-            background: #16A34A;
-        }
-        
         @media (max-width: 1024px) {
             .sidebar-admin { width: 80px; padding: 16px 8px; }
             .sidebar-admin .nav-item span { display: none; }
@@ -127,8 +97,6 @@
                     <span>Dashboard</span>
                 </a>
 
-                {{-- ⚠️ DIRECTIVES DE SÉCURITÉ SPATIE --}}
-                
                 @can('manage classes')
                 <a href="{{ route('admin.classes.index') }}" class="nav-item @yield('active_classes', '')">
                     <i class="fas fa-building"></i>
@@ -164,7 +132,6 @@
                 </a>
                 @endcan
 
-                {{-- ⚠️ NOUVEAU LIEN : Rôles et Permissions (Réservé à l'Admin) --}}
                 @role('admin')
                 <a href="{{ route('admin.roles.index') }}" class="nav-item @yield('active_roles', '')">
                     <i class="fas fa-shield-alt"></i>

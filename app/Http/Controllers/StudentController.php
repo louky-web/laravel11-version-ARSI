@@ -9,9 +9,12 @@ use App\Models\Certificate;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Foundation\Auth\Access\AuthorizesRequests; // <--- IMPORT POUR LES POLICIES
 
 class StudentController extends Controller
 {
+    use AuthorizesRequests; // <--- ACTIVATION DU TRAIT
+
     public function dashboard()
     {
         $user = Auth::user();
@@ -126,19 +129,14 @@ class StudentController extends Controller
         $student = $user->student;
         $certificate = Certificate::findOrFail($id);
 
-        if ($student->score < $certificate->min_score) {
-            return back()->with('error', 'Vous n\'avez pas assez de points pour ce certificat.');
-        }
+        // ⚠️ LA MAGIE DE LA POLICY ICI ⚠️
+        // Laravel vérifie automatiquement (via CertificatePolicy) si :
+        // 1. L'utilisateur est un étudiant
+        // 2. Il a assez de points
+        // 3. Il n'a pas déjà réclamé ce certificat
+        $this->authorize('claim', $certificate);
 
-        $alreadyClaimed = DB::table('student_certificates')
-            ->where('student_id', $student->id)
-            ->where('certificate_id', $id)
-            ->exists();
-
-        if ($alreadyClaimed) {
-            return back()->with('error', 'Vous avez déjà réclamé ce certificat.');
-        }
-
+        // Si on arrive ici, c'est que toutes les conditions sont remplies !
         DB::transaction(function () use ($student, $certificate) {
             $student->decrement('score', $certificate->min_score);
             
@@ -153,7 +151,6 @@ class StudentController extends Controller
         return back()->with('success', 'Félicitations ! Vous avez réclamé le certificat : ' . $certificate->name);
     }
 
-    // ⚠️ FONCTION RANKING CORRIGÉE ICI
     public function ranking()
     {
         $user = Auth::user();
@@ -179,7 +176,7 @@ class StudentController extends Controller
         // Extraire les autres étudiants (à partir de la 4ème place)
         $others = $classmates->slice(3)->values();
 
-        // Définir les réductions (ex: -50% pour le 1er, -30% pour le 2ème, -20% pour le 3ème)
+        // Définir les réductions (5% pour le 1er, 3% pour le 2ème, 2% pour le 3ème)
         $discounts = [
             1 => 5,
             2 => 3,
